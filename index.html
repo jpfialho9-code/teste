@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sistema de Gerenciamento de Tarefas Kanban - Organize seus projetos com quadros, colunas e tarefas com controle de prazos e métricas analíticas." />
+  <title>KanbanFlow — Gerenciamento de Tarefas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Módulos CSS -->
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/kanban.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/notifications.css" />
+</head>
+<body>
+
+  <!-- =====================================================================
+       APP HEADER
+       ===================================================================== -->
+  <header class="app-header">
+
+    <!-- Brand -->
+    <div class="header-brand">
+      <div class="logo-icon">📋</div>
+      <h1>KanbanFlow</h1>
+    </div>
+
+    <!-- View Tabs (Kanban / Dashboard) -->
+    <nav class="header-nav">
+      <div class="view-tabs" role="tablist">
+        <button class="tab-btn active" data-view-tab="kanban" role="tab" aria-selected="true" id="tab-kanban">
+          🗂️ Quadro
+        </button>
+        <button class="tab-btn" data-view-tab="dashboard" role="tab" aria-selected="false" id="tab-dashboard">
+          📊 Dashboard
+        </button>
+      </div>
+    </nav>
+
+    <!-- Header Right Actions -->
+    <div class="header-actions">
+
+      <!-- Kanban Project Selector -->
+      <div class="kanban-selector-wrapper" id="kanban-selector-wrapper">
+        <button class="kanban-select-btn" id="kanban-select-btn" aria-label="Selecionar Kanban" aria-haspopup="listbox" aria-expanded="false">
+          <span class="kanban-badge-icon" id="kanban-select-btn-icon">📋</span>
+          <span id="kanban-select-btn-text">Meu Kanban</span>
+          <span>▾</span>
+        </button>
+        <div class="dropdown-menu" id="kanban-dropdown-menu" role="listbox">
+          <!-- Populated dynamically by app.js renderHeader() -->
+        </div>
+      </div>
+
+      <!-- Notifications Bell -->
+      <div class="notification-wrapper" id="notification-wrapper">
+        <button class="notification-btn" id="notification-btn" aria-label="Notificações de tarefas atrasadas" title="Notificações">
+          🔔
+          <span class="notification-badge" id="notification-badge" style="display:none;">0</span>
+        </button>
+        <div class="notification-popover" id="notification-popover" role="dialog" aria-label="Tarefas atrasadas">
+          <div class="notification-header">
+            <span class="notification-title">🚨 Tarefas Atrasadas</span>
+          </div>
+          <div class="notification-list" id="notification-list">
+            <!-- Populated dynamically by notifications.js -->
+          </div>
+        </div>
+      </div>
+
+      <!-- New Task Button -->
+      <button class="btn btn-primary" id="btn-header-new-task" title="Nova Tarefa">
+        ➕ Nova Tarefa
+      </button>
+
+      <!-- Edit Active Kanban -->
+      <button class="btn btn-secondary" id="btn-header-edit-kanban" title="Editar Kanban Atual">✏️</button>
+
+      <!-- Delete Active Kanban -->
+      <button class="btn btn-secondary" id="btn-header-delete-kanban" title="Excluir Kanban Atual">🗑️</button>
+
+      <!-- User Profile & Logout -->
+      <div class="user-profile-badge" id="user-profile-badge" style="display: none;">
+        <span class="user-avatar" id="user-avatar-initials">U</span>
+        <span class="user-name" id="user-name-display">Usuário</span>
+        <button class="btn btn-secondary btn-sm" id="btn-logout" title="Encerrar Sessão (Logout)">🚪 Sair</button>
+      </div>
+
+      <!-- JSON Data Controls -->
+      <button class="btn btn-secondary" id="btn-export-json" title="Exportar dados como JSON">⬇️ Exportar JSON</button>
+      <button class="btn btn-secondary" id="btn-import-json" title="Importar dados JSON">⬆️ Importar JSON</button>
+      <input type="file" id="input-import-json" accept=".json" style="display:none;" aria-hidden="true" />
+      <button class="btn btn-secondary" id="btn-reset-data" title="Restaurar dados de exemplo">🔄 Reset</button>
+    </div>
+
+  </header>
+
+  <!-- =====================================================================
+       MAIN APP CONTAINER
+       ===================================================================== -->
+  <main class="app-container" id="app-container">
+
+    <!-- ===================================================================
+         VIEW: KANBAN BOARD
+         =================================================================== -->
+    <section class="view-section active" id="view-kanban" role="tabpanel" aria-labelledby="tab-kanban">
+      <div class="kanban-view-container">
+
+        <!-- Kanban Toolbar (título + ações) -->
+        <div class="kanban-toolbar">
+          <div class="kanban-info">
+            <h2 class="kanban-title" id="active-kanban-title">
+              <!-- Populated dynamically -->
+            </h2>
+          </div>
+          <div class="kanban-toolbar-actions">
+            <button class="btn btn-primary" id="btn-board-new-task" title="Adicionar nova tarefa ao quadro">
+              ➕ Nova Tarefa
+            </button>
+          </div>
+        </div>
+
+        <!-- Kanban Board Columns Container -->
+        <div class="kanban-board" id="kanban-board" role="list" aria-label="Quadro Kanban">
+          <!-- Columns and Cards are injected here by app.js renderKanbanView() -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW: ANALYTICAL DASHBOARD
+         =================================================================== -->
+    <section class="view-section" id="view-dashboard" role="tabpanel" aria-labelledby="tab-dashboard">
+      <div class="dashboard-view-container">
+
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+          <div class="dashboard-title-group">
+            <h2>Dashboard Analítico</h2>
+            <p>Métricas e desempenho do Kanban ativo</p>
+          </div>
+        </div>
+
+        <!-- KPI Cards Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-icon-wrapper total">📋</div>
+            <div class="kpi-content">
+              <span class="kpi-value" id="kpi-total-tasks">0</span>
+              <span class="kpi-label">Total de Tarefas</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon-wrapper doing">⚡</div>
+            <div class="kpi-content">
+              <span class="kpi-value" id="kpi-doing-tasks">0</span>
+              <span class="kpi-label">Em Andamento</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon-wrapper done">✅</div>
+            <div class="kpi-content">
+              <span class="kpi-value" id="kpi-done-tasks">0</span>
+              <span class="kpi-label">Concluídas</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon-wrapper overdue">🚨</div>
+            <div class="kpi-content">
+              <span class="kpi-value" id="kpi-overdue-tasks">0</span>
+              <span class="kpi-label">Em Atraso</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+
+          <!-- Chart 1: Distribuição por Status (Donut) -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">🍩 Distribuição por Quadro</span>
+            </div>
+            <div class="chart-body">
+              <canvas id="chart-donut-status" aria-label="Gráfico de distribuição de tarefas por coluna"></canvas>
+            </div>
+            <div class="chart-legend" id="donut-legend">
+              <!-- Populated by dashboard.js -->
+            </div>
+          </div>
+
+          <!-- Chart 2: No Prazo vs Atrasadas (Barras) -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">📊 Prazo: No Prazo vs Atrasadas</span>
+            </div>
+            <div class="chart-body">
+              <canvas id="chart-bar-deadlines" aria-label="Gráfico de barras comparando tarefas no prazo e atrasadas"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 3: Evolução de Conclusões ao Longo do Tempo (Linha) - Full Width -->
+          <div class="chart-card full-width">
+            <div class="chart-header">
+              <span class="chart-title">📈 Evolução de Conclusões (Últimos 7 Dias)</span>
+            </div>
+            <div class="chart-body">
+              <canvas id="chart-line-timeline" aria-label="Gráfico de linha mostrando evolução das tarefas concluídas nos últimos 7 dias"></canvas>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODAL: Criar / Editar Tarefa
+       ===================================================================== -->
+  <div class="modal-overlay" id="modal-task-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-task-title">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-task-title">Nova Tarefa</h2>
+        <button class="btn-icon" data-close-modal aria-label="Fechar modal">✕</button>
+      </div>
+      <form id="form-task-modal" novalidate>
+        <div class="modal-body">
+
+          <div class="form-group">
+            <label class="form-label" for="task-input-title">Título *</label>
+            <input
+              type="text"
+              class="form-input"
+              id="task-input-title"
+              name="title"
+              placeholder="Nome da tarefa..."
+              required
+              maxlength="120"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-input-desc">Descrição</label>
+            <textarea
+              class="form-textarea"
+              id="task-input-desc"
+              name="description"
+              placeholder="Descreva a tarefa (opcional)..."
+              maxlength="600"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-input-due-date">Prazo (Data de Vencimento) *</label>
+            <input
+              type="datetime-local"
+              class="form-input"
+              id="task-input-due-date"
+              name="dueDate"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="task-input-column">Quadro / Coluna</label>
+            <select class="form-select" id="task-input-column" name="columnId">
+              <!-- Options populated dynamically by app.js openTaskModal() -->
+            </select>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-task-modal-submit">Salvar Tarefa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: Criar / Editar Kanban
+       ===================================================================== -->
+  <div class="modal-overlay" id="modal-kanban-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-kanban-title">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-kanban-title">Novo Kanban</h2>
+        <button class="btn-icon" data-close-modal aria-label="Fechar modal">✕</button>
+      </div>
+      <form id="form-kanban-modal" novalidate>
+        <div class="modal-body">
+
+          <div class="form-group">
+            <label class="form-label" for="kanban-input-name">Nome do Projeto *</label>
+            <input
+              type="text"
+              class="form-input"
+              id="kanban-input-name"
+              name="name"
+              placeholder="Ex: Projeto Website, Sprint 03..."
+              required
+              maxlength="60"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="kanban-input-icon">Ícone (Emoji)</label>
+            <input
+              type="text"
+              class="form-input"
+              id="kanban-input-icon"
+              name="icon"
+              placeholder="🚀"
+              maxlength="4"
+              style="font-size: 1.2rem; max-width: 100px;"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Cor de Identificação</label>
+            <div class="color-picker-grid" id="kanban-color-picker">
+              <!-- Color swatches populated dynamically by app.js openKanbanModal() -->
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Kanban</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: Autenticação (Login / Cadastro)
+       ===================================================================== -->
+  <div class="modal-overlay auth-modal-overlay" id="modal-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-container auth-modal-container">
+      
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" id="tab-auth-login" type="button">Entrar</button>
+        <button class="auth-tab-btn" id="tab-auth-register" type="button">Criar Conta</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="form-auth-login" class="auth-form active" novalidate>
+        <div class="modal-header" style="justify-content: center; text-align: center; border-bottom: none; padding-bottom: 0;">
+          <h2 class="modal-title" id="auth-modal-title">Acessar KanbanFlow</h2>
+        </div>
+        <div class="modal-body">
+          <div id="login-error-alert" class="auth-error-alert" style="display: none;"></div>
+          
+          <div class="form-group">
+            <label class="form-label" for="login-input-email">E-mail</label>
+            <input type="email" class="form-input" id="login-input-email" name="email" placeholder="seu@email.com" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-input-password">Senha</label>
+            <input type="password" class="form-input" id="login-input-password" name="password" placeholder="••••••••" required />
+          </div>
+        </div>
+        <div class="modal-footer" style="flex-direction: column; gap: 0.75rem;">
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;" id="btn-login-submit">Entrar</button>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="form-auth-register" class="auth-form" novalidate style="display: none;">
+        <div class="modal-header" style="justify-content: center; text-align: center; border-bottom: none; padding-bottom: 0;">
+          <h2 class="modal-title">Criar uma Nova Conta</h2>
+        </div>
+        <div class="modal-body">
+          <div id="register-error-alert" class="auth-error-alert" style="display: none;"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="register-input-name">Nome Completo</label>
+            <input type="text" class="form-input" id="register-input-name" name="nome" placeholder="Seu nome completo" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="register-input-email">E-mail</label>
+            <input type="email" class="form-input" id="register-input-email" name="email" placeholder="seu@email.com" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="register-input-password">Senha (mínimo 6 caracteres)</label>
+            <input type="password" class="form-input" id="register-input-password" name="password" placeholder="••••••••" required minlength="6" />
+          </div>
+        </div>
+        <div class="modal-footer" style="flex-direction: column; gap: 0.75rem;">
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;" id="btn-register-submit">Cadastrar</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SCRIPTS — Ordem de carregamento importa (dependências primeiro)
+       ===================================================================== -->
+  <script src="js/storage.js"></script>
+  <script src="js/kanban.js"></script>
+  <script src="js/columns.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/dragdrop.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
